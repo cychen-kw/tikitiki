@@ -255,15 +255,19 @@ function updateTicketplus(now = Date.now()) {
   count.plus.click();
 }
 
+// With a chosen price (and no added ticket types), only stock at that price counts.
 function ticketplusHasStock() {
+  const prices = ticketplusScope.ids.length ? [] :
+    String(ticketplusSettings?.TicketplusPrice ?? '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0);
+  const wanted = text => !prices.length || ticketplusPrices(text).some(price => prices.includes(price));
   return [...document.querySelectorAll('.seats-area > .v-expansion-panel')].some(panel => {
     const header = panel.querySelector('.v-expansion-panel-header');
-    return header && !header.disabled && !ticketplusIgnoresArea(header.textContent, ticketplusName(panel)) &&
+    return header && !header.disabled && wanted(header.textContent) && !ticketplusIgnoresArea(header.textContent, ticketplusName(panel)) &&
       !ticketplusSoldOut(panel) && /熱賣中|剩餘\s*[1-9]\d*/.test(header.textContent);
   }) || [...document.querySelectorAll('.count-button')].some(count => {
     const row = count.closest('.row');
     const controls = row && ticketplusCount(row);
-    return controls && !ticketplusIgnoresArea(row.textContent, ticketplusId(row)) &&
+    return controls && wanted(row.textContent) && !ticketplusIgnoresArea(row.textContent, ticketplusId(row)) &&
       !ticketplusSoldOut(row) && !controls.plus.disabled;
   });
 }

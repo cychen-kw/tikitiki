@@ -349,6 +349,13 @@ async function page(settings, list, serialInputs = [], focusedInput = null, Audi
   p = await page({ TicketplusAutoSelect: true, TicketplusPrice: '9999' }, list);
   p.resetRefresh();
   p.refresh(1000);
+  list[0].querySelector('.v-expansion-panel-header').textContent = 'A1 剩餘 1 NT.800';
+  p.refresh(5000);
+  assert.equal(p.refreshButton.clicks, 1, 'stock at another price keeps refreshing');
+  list = [area('A1', 800, '剩餘 0')];
+  p = await page({ TicketplusAutoSelect: true, TicketplusPrice: '800' }, list);
+  p.resetRefresh();
+  p.refresh(1000);
   assert.equal(p.countdown.textContent, '更新票數：4 秒');
   list[0].querySelector('.v-expansion-panel-header').textContent = 'A1 剩餘 1 NT.800';
   p.refresh(5000);
@@ -362,6 +369,14 @@ async function page(settings, list, serialInputs = [], focusedInput = null, Audi
   const availableFlat = ticketRow('全票', 800);
   flat = [availableFlat.row];
   p = await page({ TicketplusAutoSelect: true, TicketplusPrice: '9999' }, []);
+  p.resetRefresh();
+  p.refresh(1000);
+  p.refresh(10000);
+  assert.equal(p.refreshButton.clicks, 1, 'flat rows at another price keep refreshing');
+  flat = [ticketRow('全票', 800, 1).row]; // too few for 2 tickets, so auto select leaves it unselected
+  p = await page({ TicketplusAutoSelect: true, TicketplusPrice: '800' }, []);
+  p.run();
+  p.resetRefresh();
   p.refresh(1000);
   p.refresh(10000);
   assert.equal(p.refreshButton.clicks, 0, 'flat ticket pages pause on an enabled quantity button');
