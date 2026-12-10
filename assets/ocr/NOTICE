@@ -1,0 +1,9 @@
+common_q8.onnx and charset.json
+  Quantized ddddocr beta model (common.onnx) and its character table.
+  Model: https://github.com/sml2h3/ddddocr (MIT, see LICENSE.ddddocr)
+  Quantized file: https://github.com/lyc8503/ddddocr_web
+
+ort.wasm.min.js and ort-wasm-simd.wasm
+  ONNX Runtime Web v1.18.0
+  Copyright (c) Microsoft Corporation
+  MIT, see LICENSE.onnxruntime

@@ -76,7 +76,7 @@ async function page(settings, list, serialInputs = [], focusedInput = null, Audi
     location: { pathname: '/order/abc/def', href: 'https://ticketplus.com.tw/order/abc/def' },
     document: { activeElement: focusedInput, getElementById: id => id === 'tikitikiNextStatus' ? nextStatus : countdown, title: '票區一覽 | 測試活動 | Ticket Plus遠大售票系統',
       querySelectorAll: sel => sel === '.v-dialog--active, [role="dialog"]' ? dialogs :
-        sel === 'input[placeholder*="購票序號"]' ? serialInputs : sel === 'button' ? [refreshButton, nextButton] : sel === '.count-button' ? [...panels.filter(p => p.active).flatMap(p => p.rows), ...flat].map(r => r.count) :
+        sel === 'input[type="text"]' ? serialInputs : sel === 'button' ? [refreshButton, nextButton] : sel === '.count-button' ? [...panels.filter(p => p.active).flatMap(p => p.rows), ...flat].map(r => r.count) :
         sel === '.seats-area > .v-expansion-panel' ? panels :
         sel === '.seats-area .ticket-price' ? panels.filter(p => p.active).flatMap(p => p.rows).map(r => r.ticketPrice) : flat,
       createElement: () => ({ style: {}, setAttribute() {}, addEventListener(type, fn) { this.onclick = fn; } }),

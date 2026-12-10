@@ -10,7 +10,8 @@ TikiTiki 是協助操作拓元 tixCraft、KKTIX 與 ibon 的 Chrome Manifest V3 
 - `background.js`：擴充功能背景事件與開啟設定頁。
 - `options.html`、`options.js`、`css/options.css`：平台設定、自動儲存、關鍵字泡泡與 KKTIX 票種清單。
 - `js/tixcraft/area.js`：區域隱藏、關鍵字標示與自動點擊排序。
-- `js/tixcraft/ticket.js`：張數選擇與驗證碼輸入輔助。
+- `js/tixcraft/ticket.js`：張數選擇、驗證碼放大，以及把圖片交給擴充功能內的 OCR 填入四位英文字母。成功時顯示信心指數，失敗時提示手動輸入。不覆蓋已輸入的內容，也不送出。
+- `offscreen.html`、`js/ocr/`、`assets/ocr/`：拓元驗證碼的本地模型與辨識。模型或執行環境載入失敗時，張數頁維持手動輸入。
 - `js/tixcraft/verify.js`：自訂購票驗證字串與銀行偵測。
 - `js/widget.js`：三平台共用的時鐘、優先規則、開關及拖曳工具。
 - `js/tixcraft/login.js`：拓元登入狀態判斷，先於共用小工具載入；回傳 true、false 或 null（無法確認），不以缺少標記直接判定未登入。KKTIX 不判斷或顯示登入狀態。

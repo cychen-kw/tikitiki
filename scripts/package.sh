@@ -4,5 +4,5 @@ set -e
 cd "$(dirname "$0")/.."
 mkdir -p dist
 git archive --format=zip --prefix=tikitiki/ -o dist/tikitiki.zip HEAD \
-  manifest.json background.js options.html options.js css js assets LICENSE
+  manifest.json background.js offscreen.html options.html options.js css js assets LICENSE
 echo "dist/tikitiki.zip"

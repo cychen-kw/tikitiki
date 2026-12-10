@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Extension Options</title>
+  <title>TikiTiki 設定</title>
   <meta charset="UTF-8">
   <link rel="stylesheet" type="text/css" href="css/options.css" />
 </head>
 <body>
 
-<div class="page">
+<div class="shell">
 
-  <header class="topbar">
+  <aside class="sidebar">
     <div class="brand">
       <span class="brand-logo-wrap" id="brandLogoWrap">
         <span class="brand-logo" id="brandLogo">🎟️</span>
@@ -19,23 +19,76 @@
         <div class="brand-ver" id="ver"></div>
       </div>
     </div>
-    <span class="hint">設定變更後自動儲存</span>
-  </header>
-
-  <div id="status" class="toast" role="status"></div>
-
-  <div class="tab-bar">
+    <nav class="tab-bar" aria-label="購票平台">
     <button type="button" class="tab-btn active" data-tab="tixcraft"><img class="tab-icon" src="assets/favicons/tixcraft.png" alt="" width="18" height="18"> 拓元 tixCraft</button>
     <button type="button" class="tab-btn" data-tab="kktix"><img class="tab-icon" src="assets/favicons/kktix.png" alt="" width="18" height="18"> KKTIX</button>
     <button type="button" class="tab-btn" data-tab="ibon"><img class="tab-icon" src="assets/favicons/ibon.png" alt="" width="18" height="18"> ibon</button>
     <button type="button" class="tab-btn" data-tab="ticketplus"><img class="tab-icon" src="assets/favicons/ticketplus.png" alt="" width="18" height="18"> 遠大 ticketplus</button>
     <button type="button" class="tab-btn" data-tab="indievox"><img class="tab-icon" src="assets/favicons/indievox.png" alt="" width="18" height="18"> iNDIEVOX</button>
-  </div>
+  </nav>
+    <p class="side-note">設定變更後自動儲存</p>
+  </aside>
+
+  <div id="status" class="toast" role="status"></div>
+  <div id="undoBar" class="undo" role="status" hidden><span id="undoText"></span><button type="button" id="undoBtn">復原</button></div>
+
+  <div class="content">
 
   <main class="sections" id="tab-tixcraft">
+    <h1 class="pane-title"><img src="assets/favicons/tixcraft.png" alt="" width="24" height="24">拓元 tixCraft</h1>
+    <p class="pane-summary" id="summary-tixcraft" role="status"></p>
+    <div class="cards">
 
     <section class="card">
-      <h2 class="card-title"><span class="card-icon">🪑</span>區域顯示</h2>
+      <h2 class="card-title">自動點擊</h2>
+
+      <label class="row">
+        <input type="checkbox" id="AutoClickArea" class='option toggle-switch' />
+        <span>自動點擊符合關鍵字的區域，不會隱藏其他區域</span>
+      </label>
+      <div class="tag-input-row indent" data-needs="AutoClickArea">
+        <div class="tag-input" id="AutoClickAreaNameBox">
+          <input type="text" id="AutoClickAreaNameInput" placeholder="留空代表不限區域，按 Enter 新增">
+        </div>
+        <button type="button" class="clear-btn" id="AutoClickAreaNameClear">清空（不限區域）</button>
+      </div>
+      <p class="hint indent" data-needs="AutoClickArea">清空關鍵字代表不限區域；仍會排除已隱藏的區域。按 Enter 新增，可拖曳泡泡換順序，變更後自動儲存；選擇「加入順序」時依此排列優先點擊。</p>
+      <input type="hidden" id="AutoClickAreaName">
+
+      <div class="subpanel indent" data-needs="AutoClickArea">
+        <label class="row">
+          <input type="checkbox" id="AutoClickAllowInsufficient" class='option toggle-switch' />
+          <span>允許點擊票數不足的區域<br><small>選區時只考慮足夠票數或熱賣中的區域；允許不足時可放寬條件，選票張數不超過目標。</small></span>
+        </label>
+
+        <div class="field-label" style="margin-top:14px;">符合條件的區域有多個時，優先點擊</div>
+        <div class="radio-group radio-group-vertical">
+          <label class="radio-option"><input type="radio" name="AutoClickTieBreak" value="top">畫面順序（由上到下）</label>
+          <label class="radio-option"><input type="radio" name="AutoClickTieBreak" value="bottom">畫面順序（由下到上）</label>
+          <label class="radio-option"><input type="radio" name="AutoClickTieBreak" value="keyword">加入順序</label>
+          <label class="radio-option"><input type="radio" name="AutoClickTieBreak" value="random">隨機</label>
+          <label class="radio-option"><input type="radio" name="AutoClickTieBreak" value="remaining">剩餘票數最多（同票或都熱賣中則隨機）</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">購票張數</h2>
+      <div class="radio-group">
+        <label class="radio-option"><input type="radio" name="TicketNumber" value="0">最大張數</label>
+        <label class="radio-option"><input type="radio" name="TicketNumber" value="1">1 張</label>
+        <label class="radio-option"><input type="radio" name="TicketNumber" value="2">2 張</label>
+        <label class="radio-option"><input type="radio" name="TicketNumber" value="3">3 張</label>
+        <label class="radio-option"><input type="radio" name="TicketNumber" value="4">4 張</label>
+      </div>
+      <label class="row">
+        <input type="checkbox" id="TixcraftOcr" class="option toggle-switch" checked>
+        <span>自動填入驗證碼<br><small>辨識張數頁的四位英文字母並填入，顯示信心指數。請核對後再按 Enter，不會自動送出。無法辨識時會提示手動輸入。切換後立即生效。</small></span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">區域顯示</h2>
 
       <label class="row">
         <input type="checkbox" id="HideBadArea" class='option toggle-switch' />
@@ -55,7 +108,7 @@
       <label class="field-label" for="HiddenAreaNameInput">自訂隱藏關鍵字</label>
       <div class="tag-input-row">
         <div class="tag-input" id="HiddenAreaNameBox">
-          <input type="text" id="HiddenAreaNameInput" placeholder="輸入關鍵字，按 Enter 或點其他地方即新增" aria-describedby="HiddenAreaNameHint">
+          <input type="text" id="HiddenAreaNameInput" placeholder="輸入關鍵字，按 Enter 新增" aria-describedby="HiddenAreaNameHint">
         </div>
         <button type="button" class="clear-btn" id="HiddenAreaNameClear">清空</button>
       </div>
@@ -65,7 +118,7 @@
       <label class="field-label" for="AreaNameInput">僅顯示這些區域，其餘隱藏</label>
       <div class="tag-input-row">
         <div class="tag-input" id="AreaNameBox">
-          <input type="text" id="AreaNameInput" placeholder="輸入區域名稱，按 Enter 或點其他地方即新增" aria-describedby="AreaNameHint">
+          <input type="text" id="AreaNameInput" placeholder="輸入區域名稱，按 Enter 新增" aria-describedby="AreaNameHint">
         </div>
         <button type="button" class="clear-btn" id="AreaNameClear">清空</button>
       </div>
@@ -79,85 +132,36 @@
     </section>
 
     <section class="card">
-      <h2 class="card-title"><span class="card-icon">⚡</span>自動點擊</h2>
-
-      <label class="row">
-        <input type="checkbox" id="AutoClickArea" class='option toggle-switch' />
-        <span>自動點擊符合關鍵字的區域，不會隱藏其他區域</span>
-      </label>
-      <div class="tag-input-row indent">
-        <div class="tag-input" id="AutoClickAreaNameBox">
-          <input type="text" id="AutoClickAreaNameInput" placeholder="留空代表不限區域，按 Enter 或點其他地方即新增">
-        </div>
-        <button type="button" class="clear-btn" id="AutoClickAreaNameClear">清空（不限區域）</button>
-      </div>
-      <p class="hint indent">清空關鍵字代表不限區域；仍會排除已隱藏的區域。按 Enter 新增，可拖曳泡泡換順序，變更後自動儲存；選擇「加入順序」時依此排列優先點擊。</p>
-      <input type="hidden" id="AutoClickAreaName">
-
-      <div class="subpanel indent">
-        <label class="row">
-          <input type="checkbox" id="AutoClickAllowInsufficient" class='option toggle-switch' />
-          <span>允許點擊票數不足的區域<br><small>選區時只考慮足夠票數或熱賣中的區域；允許不足時可放寬條件，選票張數不超過目標。</small></span>
-        </label>
-
-        <div class="field-label" style="margin-top:14px;">符合條件的區域有多個時，優先點擊</div>
-        <div class="radio-group radio-group-vertical">
-          <label class="radio-option"><input type="radio" name="AutoClickTieBreak" value="top">畫面順序（由上到下）</label>
-          <label class="radio-option"><input type="radio" name="AutoClickTieBreak" value="bottom">畫面順序（由下到上）</label>
-          <label class="radio-option"><input type="radio" name="AutoClickTieBreak" value="keyword">加入順序</label>
-          <label class="radio-option"><input type="radio" name="AutoClickTieBreak" value="random">隨機</label>
-          <label class="radio-option"><input type="radio" name="AutoClickTieBreak" value="remaining">剩餘票數最多（同票或都熱賣中則隨機）</label>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2 class="card-title"><span class="card-icon">🎫</span>購票張數</h2>
-      <div class="radio-group">
-        <label class="radio-option"><input type="radio" name="TicketNumber" value="0">最大張數</label>
-        <label class="radio-option"><input type="radio" name="TicketNumber" value="1">1 張</label>
-        <label class="radio-option"><input type="radio" name="TicketNumber" value="2">2 張</label>
-        <label class="radio-option"><input type="radio" name="TicketNumber" value="3">3 張</label>
-        <label class="radio-option"><input type="radio" name="TicketNumber" value="4">4 張</label>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2 class="card-title"><span class="card-icon">🔐</span>購票驗證字串</h2>
+      <h2 class="card-title">購票驗證字串</h2>
       <div class="field-label">自訂字串（有值時優先填入，留空才自動偵測銀行）</div>
       <input type="text" id="VerifyCode" placeholder="例如信用卡卡號前六碼">
       <div class="hint">目前支援自動偵測的銀行：中信 (418230)、富邦 (552046)、玉山 (524255)</div>
     </section>
 
     <section class="card">
-      <h2 class="card-title"><span class="card-icon">🎯</span>節目與場次</h2>
+      <h2 class="card-title">節目與場次</h2>
       <label class="row">
         <input type="checkbox" id="ProgramOnly" class='option toggle-switch' />
         <span>自動跳過節目介紹頁，直接前往場次列表<br><small>自動跳轉到 /game 頁面。</small></span>
       </label>
     </section>
-
+    </div>
   </main>
 
   <main class="sections" id="tab-kktix" hidden>
+    <h1 class="pane-title"><img src="assets/favicons/kktix.png" alt="" width="24" height="24">KKTIX</h1>
+    <p class="pane-summary" id="summary-kktix" role="status"></p>
+    <div class="cards">
 
     <section class="card">
-      <h2 class="card-title"><span class="card-icon">🪑</span>區域顯示</h2>
-      <label class="row">
-        <input type="checkbox" id="KktixHideDisabledArea" class="option toggle-switch">
-        <span>隱藏身障票種<br><small>票種名稱包含「身障」「身心障礙」「輪椅」時排除自動點擊；已有張數者保留顯示，取消後才隱藏。</small></span>
-      </label>
-    </section>
-
-    <section class="card">
-      <h2 class="card-title"><span class="card-icon">⚡</span>自動點擊</h2>
+      <h2 class="card-title">自動點擊</h2>
       <label class="row">
         <input type="checkbox" id="KktixAutoSelect" class="option toggle-switch">
         <span>自動點擊已加入範圍的票種</span>
       </label>
       <p class="hint">在報名頁點票種旁的「＋」加入範圍，點「✓」移除；範圍依活動自動儲存。未加入任何票種時不會自動點擊。</p>
       <p class="hint">綠色「✓ 1、✓ 2…」標示加入範圍的順序，移除後重新加入會排到最後。每次只選一種票；下一步由你確認。</p>
-      <div class="subpanel indent">
+      <div class="subpanel indent" data-needs="KktixAutoSelect">
         <label class="row"><input type="checkbox" id="KktixAllowInsufficient" class="option toggle-switch"><span>允許選擇票數不足的票種<br><small>選擇不超過目標的最高合法張數；不勾選時須能剛好選到目標張數。</small></span></label>
         <div class="field-label" style="margin-top:14px;">符合條件的票種有多個時，優先點擊</div>
         <div class="radio-group radio-group-vertical">
@@ -171,21 +175,7 @@
     </section>
 
     <section class="card">
-      <h2 class="card-title"><span class="card-icon">📋</span>已加入的票種</h2>
-      <p class="hint">拖曳 ⠿ 調整順序 · 點活動名稱前往購票</p>
-      <details class="scope-help"><summary>排序與清空說明</summary><p class="hint">變更會自動儲存並同步報名頁編號。「加入順序」規則會依此排序點擊。也可聚焦 ⠿ 後按 Alt + 上下方向鍵移動；× 可移除單一票種。清空所有活動後不會自動點擊任何票種。</p></details>
-      <p id="KktixScopeStatus" class="hint" role="status"></p>
-      <div class="scope-table-wrap">
-        <table class="scope-table">
-          <thead><tr><th scope="col">順序</th><th scope="col">票種</th><th scope="col">移除</th></tr></thead>
-          <tbody id="KktixScopeList"></tbody>
-        </table>
-      </div>
-      <div class="scope-footer"><button type="button" class="clear-btn" id="KktixScopeClear" disabled>清空所有活動的票種</button></div>
-    </section>
-
-    <section class="card">
-      <h2 class="card-title"><span class="card-icon">🎫</span>購票張數</h2>
+      <h2 class="card-title">購票張數</h2>
       <div class="radio-group">
         <label class="radio-option"><input type="radio" name="KktixTicketNumber" value="0">最大張數</label>
         <label class="radio-option"><input type="radio" name="KktixTicketNumber" value="1">1 張</label>
@@ -197,24 +187,52 @@
     </section>
 
     <section class="card">
-      <h2 class="card-title"><span class="card-icon">🔑</span>資格碼</h2>
+      <h2 class="card-title">已加入的票種</h2>
+      <p class="hint">拖曳 ⠿ 調整順序 · 點活動名稱前往購票</p>
+      <details class="scope-help"><summary>排序與清空說明</summary><p class="hint">變更會自動儲存並同步報名頁編號。</p>
+      <details class="more"><summary>更多說明</summary><p class="hint">「加入順序」規則會依此排序點擊。也可聚焦 ⠿ 後按 Alt + 上下方向鍵移動；× 可移除單一票種。清空所有活動後不會自動點擊任何票種。</p></details></details>
+      <p id="KktixScopeStatus" class="hint" role="status"></p>
+      <div class="scope-table-wrap">
+        <table class="scope-table">
+          <thead><tr><th scope="col">順序</th><th scope="col">票種</th><th scope="col">移除</th></tr></thead>
+          <tbody id="KktixScopeList"></tbody>
+        </table>
+      </div>
+      <div class="scope-footer"><button type="button" class="clear-btn" id="KktixScopeClear" disabled>清空所有活動的票種</button></div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">區域顯示</h2>
+      <label class="row">
+        <input type="checkbox" id="KktixHideDisabledArea" class="option toggle-switch">
+        <span>隱藏身障票種<br><small>票種名稱包含「身障」「身心障礙」「輪椅」時排除自動點擊；已有張數者保留顯示，取消後才隱藏。</small></span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">資格碼</h2>
       <label class="field-label" for="KktixQualificationCode">自訂資格碼</label>
       <input type="text" id="KktixQualificationCode" placeholder="輸入完整資格碼" autocomplete="off" spellcheck="false">
       <p class="hint">選票後自動填入出現的資格碼欄位，適用於手動及自動點擊。請保留正確大小寫與符號；留空即停用，不會覆蓋已輸入的內容。</p>
     </section>
-
+    </div>
   </main>
   <main class="sections" id="tab-ibon" hidden>
+    <h1 class="pane-title"><img src="assets/favicons/ibon.png" alt="" width="24" height="24">ibon</h1>
+    <p class="pane-summary" id="summary-ibon" role="status"></p>
+    <div class="cards">
     <section class="card">
-      <h2 class="card-title"><span class="card-icon">⚡</span>自動點擊</h2>
+      <h2 class="card-title">自動點擊</h2>
       <label class="row"><input type="checkbox" id="IbonAutoSelect" class="option toggle-switch"><span>自動選區</span></label>
+      <div data-needs="IbonAutoSelect">
       <label class="field-label" for="IbonAreaNameInput">區域關鍵字</label>
-      <div class="tag-input-row"><div class="tag-input" id="IbonAreaNameBox"><input type="text" id="IbonAreaNameInput" placeholder="按 Enter 或點其他地方即新增"></div><button type="button" class="clear-btn" id="IbonAreaNameClear">清空</button></div>
+      <div class="tag-input-row"><div class="tag-input" id="IbonAreaNameBox"><input type="text" id="IbonAreaNameInput" placeholder="按 Enter 新增"></div><button type="button" class="clear-btn" id="IbonAreaNameClear">清空</button></div>
       <input type="hidden" id="IbonAreaName">
       <p class="hint">依關鍵字加入順序優先，同關鍵字依畫面由上到下選一區。可拖曳排序；未填關鍵字不自動選區。使用電腦配位，略過已售完或未開賣區域。</p>
+      </div>
     </section>
     <section class="card">
-      <h2 class="card-title"><span class="card-icon">🎫</span>購票張數</h2>
+      <h2 class="card-title">購票張數</h2>
       <div class="radio-group">
         <label class="radio-option"><input type="radio" name="IbonTicketNumber" value="0">最大張數</label>
         <label class="radio-option"><input type="radio" name="IbonTicketNumber" value="1">1 張</label>
@@ -223,21 +241,28 @@
         <label class="radio-option"><input type="radio" name="IbonTicketNumber" value="4">4 張</label>
       </div>
       <label class="row"><input type="checkbox" id="IbonAllowSeparated" class="option toggle-switch"><span>接受不連位座位</span></label>
-      <p class="hint">指定張數必須在網站選項中存在；最大張數依網站選單為準。張數與不連位設定不受自動選區開關影響；僅處理單一票種的數量頁，選完由你確認並按「下一步」。</p>
+      <p class="hint">指定張數必須在網站選項中存在；最大張數依網站選單為準。</p>
+      <details class="more"><summary>更多說明</summary><p class="hint">張數與不連位設定不受自動選區開關影響；僅處理單一票種的數量頁，選完由你確認並按「下一步」。</p></details>
     </section>
+    </div>
   </main>
   <main class="sections" id="tab-indievox" hidden>
+    <h1 class="pane-title"><img src="assets/favicons/indievox.png" alt="" width="24" height="24">iNDIEVOX</h1>
+    <p class="pane-summary" id="summary-indievox" role="status"></p>
+    <div class="cards">
     <section class="card">
       <h2 class="card-title">自動點擊</h2>
       <label class="row"><input type="checkbox" id="IndieVoxAutoClickArea" class="option toggle-switch"><span>自動選區</span></label>
+      <div data-needs="IndieVoxAutoClickArea">
       <label class="row"><input type="checkbox" id="IndieVoxHideDisabledArea" class="option toggle-switch" checked><span>忽略身障區</span></label>
       <label class="field-label" for="IndieVoxAutoClickAreaNameInput">區域關鍵字</label>
       <div class="tag-input-row">
-        <div class="tag-input" id="IndieVoxAutoClickAreaNameBox"><input type="text" id="IndieVoxAutoClickAreaNameInput" placeholder="輸入區域名稱，按 Enter 加入" aria-describedby="IndieVoxAreaHint"></div>
+        <div class="tag-input" id="IndieVoxAutoClickAreaNameBox"><input type="text" id="IndieVoxAutoClickAreaNameInput" placeholder="輸入區域名稱，按 Enter 新增" aria-describedby="IndieVoxAreaHint"></div>
         <button type="button" class="clear-btn" id="IndieVoxAutoClickAreaNameClear">清空</button>
       </div>
       <input type="hidden" id="IndieVoxAutoClickAreaName">
       <p class="hint" id="IndieVoxAreaHint">依關鍵字加入順序選區，留空代表不限區域。開啟「忽略身障區」時會略過身障、身心障礙與輪椅區。</p>
+      </div>
     </section>
     <section class="card">
       <h2 class="card-title">購票張數</h2>
@@ -250,65 +275,68 @@
       </div>
       <p class="hint">依網站提供的選項選擇張數。選好後請自行輸入驗證碼並確認張數。</p>
     </section>
+    </div>
   </main>
   <main class="sections" id="tab-ticketplus" hidden>
-    <section class="card">
-      <h2 class="card-title"><span class="card-icon">▶</span>自動下一步</h2>
-      <label class="row"><input type="checkbox" id="TicketplusNextOnlySpecified" class="option toggle-switch" checked><span>僅在指定頁面自動下一步</span></label>
-      <label class="field-label" for="TicketplusNextUrl">指定購票頁網址</label>
-      <input type="text" id="TicketplusNextUrl" class="option" placeholder="https://ticketplus.com.tw/order/活動代碼/場次代碼" autocomplete="off" spellcheck="false">
-      <p class="hint">貼上要啟用的購票頁完整網址，活動與場次必須相同。留空時不自動下一步；關閉限制則所有購票頁皆適用。仍須開啟自動選區並完成選票。右上角小工具會提示此頁是否適用。</p>
-    </section>
-    <section class="card">
-      <h2 class="card-title"><span class="card-icon">🔔</span>有票提示音</h2>
-      <label class="field-label" for="TicketplusSoundVolume">提示音音量 <output id="TicketplusSoundVolumeValue" for="TicketplusSoundVolume">50%</output></label>
-      <input type="range" id="TicketplusSoundVolume" min="0" max="100" step="1" value="50" aria-describedby="TicketplusSoundHint">
-      <button type="button" class="clear-btn" id="TicketplusSoundPreview">試聽叮叮</button>
-      <p class="hint" id="TicketplusSoundHint">0% 為靜音；試聽與購票頁使用相同音量。最高維持小聲提示並淡入淡出，實際音量仍受系統與耳機、喇叭影響，請從低音量試聽。</p>
-      <p class="hint" id="TicketplusSoundStatus" role="status"></p>
-    </section>
-    <section class="card">
-      <h2 class="card-title"><span class="card-icon">🔑</span>預先填入序號</h2>
-      <label class="field-label" for="TicketplusSerialNumber">購票序號</label>
-      <input type="text" id="TicketplusSerialNumber" class="option" placeholder="例如永豐金證券專屬購票序號" autocomplete="off" spellcheck="false">
-      <p class="hint">遇到「購票序號」欄位時自動填入，保留大小寫與符號；不覆蓋已輸入或已操作的欄位，不自動送出。留空則不填入，無須開啟自動選區。</p>
-    </section>
-    <section class="card">
-      <h2 class="card-title"><span class="card-icon">👁️</span>區域顯示</h2>
-      <label class="row"><input type="checkbox" id="TicketplusHideSoldOut" class="option toggle-switch"><span>隱藏售完區塊</span></label>
-      <p class="hint">隱藏已售完的票區與票種。要加入售完票種時，先關閉此設定，再點票種旁的「＋」；已加入清單會保留。</p>
-    </section>
-    <section class="card">
-      <h2 class="card-title"><span class="card-icon">⚡</span>自動點擊</h2>
+    <h1 class="pane-title"><img src="assets/favicons/ticketplus.png" alt="" width="24" height="24">遠大 ticketplus</h1>
+    <p class="pane-summary" id="summary-ticketplus" role="status"></p>
+    <div class="cards">
+
+    <section class="card wide">
+      <h2 class="card-title">自動點擊</h2>
       <label class="row"><input type="checkbox" id="TicketplusAutoSelect" class="option toggle-switch"><span>自動選區</span></label>
+      <div data-needs="TicketplusAutoSelect">
       <label class="row"><input type="checkbox" id="TicketplusIgnoreDisabledArea" class="option toggle-switch"><span>忽略身障區</span></label>
-      <label class="field-label" for="TicketplusRefreshMin">最小刷新秒數</label>
-      <input type="number" id="TicketplusRefreshMin" class="option" min="1" step="1" value="4">
-      <label class="field-label" for="TicketplusRefreshMax">最大刷新秒數</label>
-      <input type="number" id="TicketplusRefreshMax" class="option" min="1" step="1" value="8">
-      <p class="hint">最低 1 秒，每次從範圍內隨機選擇整數秒。兩者相同可固定間隔；最大值小於最小值時，以最小值為準。</p>
-      <label class="field-label" for="TicketplusPriceInput">票價</label>
-      <div class="tag-input-row"><div class="tag-input" id="TicketplusPriceBox"><input type="text" id="TicketplusPriceInput" inputmode="numeric" aria-describedby="TicketplusPriceError" placeholder="例如 5480，按 Enter 或點其他地方即新增"></div><button type="button" class="clear-btn" id="TicketplusPriceClear">清空</button></div>
-      <p class="hint price-error" id="TicketplusPriceError" role="status"></p>
-      <input type="hidden" id="TicketplusPrice">
-      <p class="hint">支援「選擇票種」與「票區一覽」兩種頁面。依票價加入順序優先，同票價依畫面由上到下選第一個。可拖曳排序。下方已加入票種時優先使用票種清單；兩者皆空時依畫面順序選擇全區。開啟自動選區後，依設定的秒數範圍隨機更新票數，小工具顯示倒數；偵測到有票、已有選票或手動接管時暫停。略過已售完與剩餘不足區域；開啟「忽略身障區」時略過身障、身心障礙及輪椅區域。</p>
-    </section>
-    <section class="card">
-      <h2 class="card-title"><span class="card-icon">📋</span>已加入的票種</h2>
-      <p class="hint">在購票頁點開票區後，按票種旁的「＋」加入。拖曳 ⠿ 調整順序 · 點活動名稱前往購票</p>
-      <label class="row"><input type="checkbox" id="TicketplusPriceFallback" class="option toggle-switch" aria-describedby="TicketplusPriceFallbackHint"><span>指定票種都無法選取時，改用票價清單</span></label>
-      <p class="hint" id="TicketplusPriceFallbackHint">關閉時，有指定票種的活動只依指定票種選票。開啟後需設定上方票價才有備援。</p>
-      <p id="TicketplusScopeStatus" class="hint" role="status"></p>
-      <div class="scope-table-wrap">
-        <table class="scope-table">
-          <thead><tr><th scope="col">順序</th><th scope="col">票種</th><th scope="col">移除</th></tr></thead>
-          <tbody id="TicketplusScopeList"></tbody>
-        </table>
+      <div class="field-pair">
+        <div>
+          <label class="field-label" for="TicketplusRefreshMin">最小刷新秒數</label>
+          <input type="number" id="TicketplusRefreshMin" class="option" min="1" step="1" value="4">
+        </div>
+        <div>
+          <label class="field-label" for="TicketplusRefreshMax">最大刷新秒數</label>
+          <input type="number" id="TicketplusRefreshMax" class="option" min="1" step="1" value="8">
+        </div>
       </div>
-      <div class="scope-footer"><button type="button" class="clear-btn" id="TicketplusScopeClear" disabled>清空所有活動的票種</button></div>
+      <p class="hint">最低 1 秒，每次從範圍內隨機選擇整數秒。兩者相同可固定間隔；最大值小於最小值時，以最小值為準。</p>
+      <details class="more"><summary>更多說明</summary><p class="hint">開啟自動選區後，依設定的秒數範圍隨機更新票數，小工具顯示倒數；偵測到有票、已有選票或手動接管時暫停。略過已售完與剩餘不足區域；開啟「忽略身障區」時略過身障、身心障礙及輪椅區域。</p></details>
+      </div>
     </section>
+
     <section class="card">
-      <h2 class="card-title"><span class="card-icon">🎫</span>購票張數</h2>
+      <h2 class="card-title">選票規則</h2>
+      <p class="hint">由上往下，第一個選得到的就用。</p>
+      <ol class="rule-steps">
+        <li class="rule-step">
+          <div class="rule-head"><span class="rule-badge" aria-hidden="true">1</span><h3>已加入的票種</h3><span class="rule-tag">優先</span></div>
+          <p class="hint">該活動有票種清單時，只用這份清單選票。在購票頁點開票區後，按票種旁的「＋」加入。拖曳 ⠿ 調整順序 · 點活動名稱前往購票。</p>
+          <p id="TicketplusScopeStatus" class="hint" role="status"></p>
+          <div class="scope-table-wrap">
+            <table class="scope-table">
+              <thead><tr><th scope="col">順序</th><th scope="col">票種</th><th scope="col">移除</th></tr></thead>
+              <tbody id="TicketplusScopeList"></tbody>
+            </table>
+          </div>
+          <div class="scope-footer"><button type="button" class="clear-btn" id="TicketplusScopeClear" disabled>清空所有活動的票種</button></div>
+        </li>
+        <li class="rule-step">
+          <div class="rule-head"><span class="rule-badge" aria-hidden="true">2</span><h3>票價</h3><span class="rule-tag">備援</span></div>
+          <p class="hint">沒有票種清單的活動，依這裡的票價選票。支援「選擇票種」與「票區一覽」兩種頁面。</p>
+          <div class="tag-input-row"><div class="tag-input" id="TicketplusPriceBox"><input type="text" id="TicketplusPriceInput" inputmode="numeric" aria-label="票價" aria-describedby="TicketplusPriceError" placeholder="例如 5480，按 Enter 新增"></div><button type="button" class="clear-btn" id="TicketplusPriceClear">清空</button></div>
+          <p class="hint price-error" id="TicketplusPriceError" role="status"></p>
+          <input type="hidden" id="TicketplusPrice">
+          <label class="row"><input type="checkbox" id="TicketplusPriceFallback" class="option toggle-switch" aria-describedby="TicketplusPriceFallbackHint"><span>有票種清單的活動，票種都無法選取時，也改用票價</span></label>
+          <p class="hint" id="TicketplusPriceFallbackHint">關閉時，有票種清單的活動不會使用票價。開啟後需先設定票價才有備援。</p>
+          <details class="more"><summary>更多說明</summary><p class="hint">依票價加入順序優先，同票價依畫面由上到下選第一個。可拖曳排序。</p></details>
+        </li>
+        <li class="rule-step">
+          <div class="rule-head"><span class="rule-badge" aria-hidden="true">3</span><h3>都沒有設定</h3><span class="rule-tag">最後</span></div>
+          <p class="hint">票種清單和票價都是空的時，依畫面順序選擇任何區域。</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">購票張數</h2>
       <div class="radio-group">
         <label class="radio-option"><input type="radio" name="TicketplusTicketNumber" value="0">最大張數</label>
         <label class="radio-option"><input type="radio" name="TicketplusTicketNumber" value="1">1 張</label>
@@ -316,11 +344,45 @@
         <label class="radio-option"><input type="radio" name="TicketplusTicketNumber" value="3">3 張</label>
         <label class="radio-option"><input type="radio" name="TicketplusTicketNumber" value="4">4 張</label>
       </div>
-      <p class="hint">逐次點擊網站的「+」按鈕增加張數。指定張數須剛好符合，不足時改選下一個符合的區域；最大張數點到「+」無法再按為止。在適用頁面自動選完後會點擊一次「下一步」；手動點擊票區後本頁停止自動操作。偵測到有票時播放小聲雙音提示；請先在購票頁點一下以啟用聲音。</p>
+      <p class="hint">逐次點擊網站的「+」按鈕增加張數。</p>
+      <details class="more"><summary>更多說明</summary><p class="hint">指定張數須剛好符合，不足時改選下一個符合的區域；最大張數點到「+」無法再按為止。在適用頁面自動選完後會點擊一次「下一步」；手動點擊票區後本頁停止自動操作。偵測到有票時播放小聲雙音提示；請先在購票頁點一下以啟用聲音。</p></details>
     </section>
+
+    <section class="card">
+      <h2 class="card-title">自動下一步</h2>
+      <label class="row"><input type="checkbox" id="TicketplusNextOnlySpecified" class="option toggle-switch" checked><span>僅在指定頁面自動下一步</span></label>
+      <label class="field-label" for="TicketplusNextUrl">指定購票頁網址</label>
+      <input type="text" id="TicketplusNextUrl" class="option" placeholder="https://ticketplus.com.tw/order/活動代碼/場次代碼" autocomplete="off" spellcheck="false">
+      <p class="hint">貼上要啟用的購票頁完整網址，活動與場次必須相同。</p>
+      <details class="more"><summary>更多說明</summary><p class="hint">留空時不自動下一步；關閉限制則所有購票頁皆適用。仍須開啟自動選區並完成選票。右上角小工具會提示此頁是否適用。</p></details>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">有票提示音</h2>
+      <label class="field-label" for="TicketplusSoundVolume">提示音音量 <output id="TicketplusSoundVolumeValue" for="TicketplusSoundVolume">50%</output></label>
+      <input type="range" id="TicketplusSoundVolume" min="0" max="100" step="1" value="50" aria-describedby="TicketplusSoundHint">
+      <button type="button" class="clear-btn" id="TicketplusSoundPreview">試聽叮叮</button>
+      <p class="hint" id="TicketplusSoundHint">0% 為靜音；試聽與購票頁使用相同音量。最高維持小聲提示並淡入淡出，實際音量仍受系統與耳機、喇叭影響，請從低音量試聽。</p>
+      <p class="hint" id="TicketplusSoundStatus" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">預先填入序號</h2>
+      <label class="field-label" for="TicketplusSerialNumber">購票序號</label>
+      <input type="text" id="TicketplusSerialNumber" class="option" placeholder="例如永豐金證券專屬購票序號" autocomplete="off" spellcheck="false">
+      <p class="hint">遇到「購票序號」欄位時自動填入，保留大小寫與符號；不覆蓋已輸入或已操作的欄位，不自動送出。留空則不填入，無須開啟自動選區。</p>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">區域顯示</h2>
+      <label class="row"><input type="checkbox" id="TicketplusHideSoldOut" class="option toggle-switch"><span>隱藏售完區塊</span></label>
+      <p class="hint">隱藏已售完的票區與票種。要加入售完票種時，先關閉此設定，再點票種旁的「＋」；已加入清單會保留。</p>
+    </section>
+    </div>
   </main>
 
   <footer class="page-footer">© 2026 kag+</footer>
+  </div>
 </div>
 
 <script src="js/sound.js"></script>

@@ -3,7 +3,7 @@ const optionDefaults = {
     ProgramOnly: false, TicketNumber: 0, HideBadArea: false, HideDisabledArea: false,
     HideSoldOutArea: true, HiddenAreaName: "", AreaName: "", AreaKeywordPriceMatch: true, AutoClickArea: false,
     AutoClickAreaName: "", AutoClickTieBreak: "keyword", AutoClickAllowInsufficient: false,
-    VerifyCode: "", KktixAutoSelect: false, KktixTicketNumber: "2", KktixQualificationCode: "",
+    VerifyCode: "", TixcraftOcr: true, KktixAutoSelect: false, KktixTicketNumber: "2", KktixQualificationCode: "",
     KktixTieBreak: "top", KktixAllowInsufficient: false, KktixHideDisabledArea: false,
     IbonAutoSelect: false, IbonAreaName: '', IbonTicketNumber: '2', IbonAllowSeparated: false,
     TicketplusAutoSelect: false, TicketplusPrice: '', TicketplusPriceFallback: false, TicketplusTicketNumber: '2', TicketplusHideSoldOut: false, TicketplusIgnoreDisabledArea: true, TicketplusSerialNumber: '', TicketplusNextOnlySpecified: true, TicketplusNextUrl: '', TicketplusRefreshMin: 4, TicketplusRefreshMax: 8, TicketplusSoundVolume: 50
@@ -11,6 +11,41 @@ const optionDefaults = {
 let optionsReady = false;
 let statusTimer;
 let saveQueue = Promise.resolve();
+
+// One line per platform: will it run on sale day, on what keywords and how many tickets.
+const platformSummary = {
+    tixcraft: { on: 'AutoClickArea', label: '自動點擊', tags: 'AutoClickAreaName', unit: '個關鍵字', number: 'TicketNumber' },
+    kktix: { on: 'KktixAutoSelect', label: '自動點擊', number: 'KktixTicketNumber' },
+    ibon: { on: 'IbonAutoSelect', label: '自動選區', tags: 'IbonAreaName', unit: '個關鍵字', number: 'IbonTicketNumber' },
+    ticketplus: { on: 'TicketplusAutoSelect', label: '自動選區', tags: 'TicketplusPrice', unit: '個票價', empty: '票價未設', number: 'TicketplusTicketNumber' },
+    indievox: { on: 'IndieVoxAutoClickArea', label: '自動選區', tags: 'IndieVoxAutoClickAreaName', unit: '個關鍵字', number: 'IndieVoxTicketNumber' }
+};
+
+function refreshStatus() {
+    for (const [tab, rule] of Object.entries(platformSummary)) {
+        const chip = document.getElementById('summary-' + tab);
+        const toggle = document.getElementById(rule.on);
+        if (!chip || !toggle) continue;
+        const parts = [`${rule.label}：${toggle.checked ? '開' : '關'}`];
+        if (rule.tags) {
+            const count = (document.getElementById(rule.tags)?.value || '').split(',').filter(Boolean).length;
+            parts.push(count ? `${count} ${rule.unit}` : rule.empty || '不限');
+        }
+        if (tab === 'ticketplus') {
+            const list = document.getElementById('TicketplusScopeList');
+            const tickets = [...(list?.children || [])].filter(row => row.className !== 'scope-group').length;
+            parts.push(`票種 ${tickets}`);
+            if (document.getElementById('TicketplusPriceFallback')?.checked) parts.push('票價備援 開');
+        }
+        const picked = document.querySelector(`input[name="${rule.number}"]:checked`);
+        if (picked) parts.push(picked.value === '0' ? '最大張數' : picked.value + ' 張');
+        chip.textContent = parts.join(' · ');
+        chip.dataset.on = toggle.checked;
+    }
+    document.querySelectorAll('[data-needs]').forEach(el => {
+        el.classList.toggle('dormant', !document.getElementById(el.dataset.needs)?.checked);
+    });
+}
 
 function applyOption(key, value) {
     if (['AreaName', 'HiddenAreaName', 'AutoClickAreaName', 'IbonAreaName', 'IndieVoxAutoClickAreaName', 'TicketplusPrice'].includes(key)) {
@@ -70,6 +105,7 @@ async function restore_options() {
         }
         for (const key of Object.keys(optionDefaults)) applyOption(key, items[key]);
         optionsReady = true;
+        refreshStatus();
         document.querySelectorAll('main input, main button').forEach(input => {
             if (!input.id.endsWith('ScopeClear')) input.disabled = false;
         });
@@ -187,21 +223,46 @@ async function renderTicketScope(platform) {
         document.getElementById(platform + 'ScopeClear').disabled = count === 0;
         status.textContent = count ? `已加入 ${count} 個票種` : '尚未加入任何票種';
         restoreHandle?.focus();
+        refreshStatus();
     } catch (error) {
         status.textContent = '讀取清單失敗，請重新開啟設定頁。';
         console.error(error);
     }
 }
 
+// Deleting a ticket list autosaves at once, so offer a short window to take it back.
+let undoTimer;
+function offerUndo(text, snapshot) {
+    const bar = document.getElementById('undoBar');
+    clearTimeout(undoTimer);
+    document.getElementById('undoText').textContent = text;
+    bar.hidden = false;
+    document.getElementById('undoBtn').onclick = async () => {
+        bar.hidden = true;
+        try {
+            await chrome.storage.local.set(snapshot);
+        } catch (error) {
+            document.getElementById('status').textContent = '復原失敗，請重新加入票種。';
+            console.error(error);
+        }
+    };
+    undoTimer = setTimeout(() => { bar.hidden = true; }, 8000);
+}
+
 async function deleteTicketScope(platform, key, id) {
     try {
         const items = await chrome.storage.local.get(null);
         const updates = {};
+        const snapshot = {};
         for (const [scopeKey, ids] of Object.entries(items)) {
             if (!scopeKey.startsWith(platform + 'TicketScope:') || !Array.isArray(ids)) continue;
-            if (!key || key === scopeKey) updates[scopeKey] = key && id !== undefined ? ids.filter(value => value !== id) : [];
+            if (!key || key === scopeKey) {
+                updates[scopeKey] = key && id !== undefined ? ids.filter(value => value !== id) : [];
+                if (updates[scopeKey].length !== ids.length) snapshot[scopeKey] = ids;
+            }
         }
         await chrome.storage.local.set(updates);
+        if (Object.keys(snapshot).length) offerUndo(key ? (id !== undefined ? '已移除票種' : '已清空此活動的票種') : '已清空所有活動的票種', snapshot);
     } catch (error) {
         document.getElementById(platform + 'ScopeStatus').textContent = '移除失敗，請重試。';
         console.error(error);
@@ -231,6 +292,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
         for (const [key, change] of Object.entries(changes)) {
             if (Object.hasOwn(optionDefaults, key)) applyOption(key, change.newValue ?? optionDefaults[key]);
         }
+        refreshStatus();
     }
     for (const platform of scopePlatforms) {
         if (area === 'local' && Object.keys(changes).some(key => key.startsWith(platform + 'TicketScope:') || key.startsWith(platform + 'TicketInfo:'))) renderTicketScope(platform);
@@ -311,6 +373,7 @@ function renderTags(boxId, inputId, hiddenId, tags) {
     });
 
     document.getElementById(hiddenId).value = tags.join(',');
+    refreshStatus();
 }
 
 function setupTagInput(boxId, inputId, hiddenId) {
@@ -392,6 +455,7 @@ document.addEventListener('change', event => {
     }
     if (input.type === 'checkbox') saveOption(input.id, input.checked);
     if (input.type === 'radio' && input.checked) saveOption(input.name, input.value);
+    refreshStatus();
 });
 document.addEventListener('input', event => {
     const input = event.target;
@@ -414,6 +478,8 @@ function selectTab(tab) {
     if (!['tixcraft', 'kktix', 'ibon', 'ticketplus', 'indievox'].includes(tab)) tab = 'tixcraft';
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tab);
+        if (btn.dataset.tab === tab) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
     });
     document.querySelectorAll('main.sections').forEach(main => {
         main.hidden = main.id !== 'tab-' + tab;

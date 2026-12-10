@@ -121,7 +121,7 @@ function ticketplusDecorate() {
 }
 
 document.addEventListener('input', event => {
-  if (event.isTrusted && event.target.matches?.('input[placeholder*="購票序號"]')) {
+  if (event.isTrusted && event.target.matches?.('input[type="text"]')) {
     ticketplusHandledSerials.add(event.target);
   }
 }, true);
@@ -129,7 +129,7 @@ document.addEventListener('input', event => {
 function fillTicketplusSerialNumber() {
   const serial = ticketplusSettings?.TicketplusSerialNumber;
   if (typeof serial !== 'string' || !serial) return;
-  for (const input of document.querySelectorAll('input[placeholder*="購票序號"]')) {
+  for (const input of document.querySelectorAll('input[type="text"]')) {
     if (input.disabled || input.readOnly || !input.getClientRects().length ||
         ticketplusHandledSerials.has(input)) continue;
     // Preserve existing/manual input, including a field the user clears after our fill.

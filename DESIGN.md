@@ -24,6 +24,10 @@ colors:
   booth-gray: "#f2f3f5"
   surface: "#ffffff"
   switch-off: "#cccccc"
+  sidebar-gray: "#eceef2"
+  ink-muted-cool: "#5f6672"
+  saved-green-deep: "#1f7a41"
+  switch-off-cool: "#c3c7ce"
 typography:
   brand:
     fontFamily: "-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif"
@@ -118,8 +122,8 @@ TikiTiki 像一座整齊的售票亭：灰色亭身（#f2f3f5）上排著白色�
 視覺俐落克制：細邊框、近乎平面，色彩只用來標示平台和狀態。每個平台分頁會把 `--accent` 換成該平台的顏色，所以同一套元件在拓元是藍色、在 KKTIX 是綠色。品牌紅只留給品牌本身與小工具開關。唯一的玩心藏在 🎟️ logo：點擊後會搖晃，並噴出泡泡。
 
 **Key Characteristics:**
-- 單欄窄版（最寬 480px），灰底白卡片
-- 平台色以 3px 卡片頂條、分頁底線、選中狀態出現，不大面積鋪色
+- 左側導覽加內容區（內容最寬 1120px），灰底白卡片；寬螢幕卡片排兩欄，窄螢幕導覽變成頂部橫列
+- 平台色以導覽選中底色、toggle 開啟、聚焦邊框與選中狀態出現，不大面積鋪色
 - 只用系統字型，數字使用等寬數字（tabular-nums）
 - 圓角分三級：8px 欄位、12px 容器、膠囊形的選項與標籤
 
@@ -131,7 +135,7 @@ TikiTiki 像一座整齊的售票亭：灰色亭身（#f2f3f5）上排著白色�
 - **票根紅 Ticket Red**（brand-red）：品牌名稱、小工具開關開啟時、logo 噴出的泡泡。brand-red-deep 用於警告文字與邊框（例如未登入提示）。
 
 ### Secondary（平台色）
-- **拓元藍**（tixcraft-blue）、**KKTIX 綠**（kktix-green）、**ibon 洋紅**（ibon-magenta）、**遠大天藍**（ticketplus-sky）：各自分頁的 `--accent`，用於卡片頂條、卡片標題、分頁底線、toggle 開啟、輸入框聚焦邊框、選中選項。
+- **拓元藍**（tixcraft-blue）、**KKTIX 綠**（kktix-green）、**ibon 洋紅**（ibon-magenta）、**遠大天藍**（ticketplus-sky）：各自分頁的 `--accent`，用於導覽選中底色、toggle 開啟、輸入框聚焦邊框、選中選項。
 
 ### Tertiary
 - **已儲存綠**（saved-green）：只用於「設定已儲存」toast。
@@ -140,7 +144,7 @@ TikiTiki 像一座整齊的售票亭：灰色亭身（#f2f3f5）上排著白色�
 - **墨黑**（ink）：正文與時鐘。
 - **灰字**（ink-muted）：欄位標籤、提示、版本號、未選中分頁。
 - **細線灰**（hairline）：所有邊框與分隔線。
-- **亭身灰**（booth-gray）：頁面底色、sticky 分頁列底色。
+- **亭身灰**（booth-gray）：頁面底色。設定頁側欄使用略深的 **側欄灰**（sidebar-gray），提示文字使用 **冷灰字**（ink-muted-cool），toast 使用 **深儲存綠**（saved-green-deep），關閉狀態的開關使用 **冷灰開關**（switch-off-cool）。
 - **白**（surface）：卡片、輸入框、小工具底色。
 
 ### Named Rules
@@ -167,7 +171,7 @@ TikiTiki 像一座整齊的售票亭：灰色亭身（#f2f3f5）上排著白色�
 
 ## Layout
 
-單欄，`.page` 最寬 480px，置中，左右 20px 內距。頂部有品牌列，平台分頁列 sticky 在頂端，卡片之間以 14px 間距垂直堆疊；卡片內距為 18px 20px，選項列之間 12px。巢狀設定使用 26px 縮排的 subpanel。
+兩欄外殼：左側 248px 側欄（sticky，品牌列、平台導覽、儲存提示），右側內容區最寬 1120px，內距 28px 40px。每個平台一個 `main.sections` 網格，寬螢幕兩欄、1100px 以下單欄，卡片間距 16px；含票種表格的卡片與標記 `.wide` 的卡片橫跨兩欄。卡片內距 20px 24px；開關列把文字放左、開關放右，列與列之間以細線分隔。巢狀設定放在淺灰底的 subpanel。820px 以下側欄變成頂部橫列，導覽可橫向捲動。
 
 小工具固定在右上角（top/right 14px），寬度隨內容而定（最小 120px），文字置中；可以拖曳時鐘移動位置，縮小後只剩時鐘。
 
@@ -202,7 +206,7 @@ TikiTiki 像一座整齊的售票亭：灰色亭身（#f2f3f5）上排著白色�
 ### Cards / Containers
 - **Corner Style:** 12px
 - **Background:** 白
-- **Border:** 1px 細線灰，頂部改為 3px 平台色條
+- **Border:** 1px 細線灰
 - **Internal Padding:** 18px 20px
 
 ### Inputs / Fields
@@ -210,7 +214,7 @@ TikiTiki 像一座整齊的售票亭：灰色亭身（#f2f3f5）上排著白色�
 - **Focus:** 邊框換成 `--accent`，不顯示外框光暈。標籤輸入框使用 focus-within 達到同樣效果。
 
 ### Navigation
-- **平台分頁:** 文字分頁，前面有 18px 平台色小圓 icon；未選中為灰字，選中時文字和 2px 底線換成平台色。分頁列 sticky 在頂端。
+- **平台分頁:** 側欄導覽項，前面有 18px 平台 icon；未選中為灰字，選中時以該平台的 tint 當底色、deep 當文字。
 
 ### Toggle Switch
 36×20 膠囊；關閉時為 #ccc，開啟時為 `--accent`，白色圓鈕以 .15s 滑動。小工具內的版本是 32×18，開啟時為品牌紅。

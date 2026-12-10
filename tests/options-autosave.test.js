@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const elements = new Map(), handlers = {}, writes = [];
 function element(id) {
   if (!elements.has(id)) elements.set(id, {
-    id, value: '', type: 'text', children: [],
+    id, value: '', type: 'text', children: [], dataset: {},
     addEventListener(type, fn) { this[type] = fn; },
     querySelectorAll() { return this.children.filter(child => child.className === 'tag'); }, replaceChildren() {},
     appendChild(child) { this.children.push(child); },
@@ -17,6 +17,7 @@ function element(id) {
 let changed;
 const tabs = ['tixcraft', 'kktix', 'ibon'].map(tab => ({
   dataset: { tab }, classList: { toggle(name, value) { this.active = value; } },
+  setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; },
   addEventListener(type, fn) { this[type] = fn; }
 }));
 const panels = ['tixcraft', 'kktix', 'ibon'].map(tab => ({ id: 'tab-' + tab }));
@@ -25,6 +26,7 @@ const context = vm.createContext({
   console, setTimeout: () => 0, clearTimeout() {},
   location: { hash: '' },
   document: { getElementById: element, createElement: () => element(Symbol()),
+    querySelector: () => null,
     querySelectorAll: selector => selector === '.tab-btn' ? tabs : selector === 'main.sections' ? panels : [],
     addEventListener(type, fn) { handlers[type] = fn; } },
   chrome: { runtime: { getManifest: () => ({ version: 'test' }) }, storage: {
@@ -38,6 +40,8 @@ vm.runInContext(fs.readFileSync(require('node:path').join(__dirname, '../options
   assert.equal(writes.length, 0, 'loading does not write defaults');
   assert.equal(panels[1].hidden, false, 'restores KKTIX tab');
   assert.equal(tabs[1].classList.active, true);
+  assert.equal(tabs[1]['aria-current'], 'page', 'current tab is announced');
+  assert.equal(tabs[0]['aria-current'], undefined);
   handlers.change({ target: { id: 'AutoClickArea', type: 'checkbox', checked: true } });
   handlers.change({ target: { name: 'KktixTieBreak', type: 'radio', value: 'bottom', checked: true } });
   handlers.input({ target: { id: 'VerifyCode', type: 'text', value: 'abc' } });
