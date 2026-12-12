@@ -1,7 +1,7 @@
 // Select tickets one click at a time, then advance once to the site's next step.
-const ticketplusDefaults = { TicketplusAutoSelect: false, TicketplusPrice: '', TicketplusPriceFallback: false, TicketplusTicketNumber: '2', TicketplusHideSoldOut: false, TicketplusIgnoreDisabledArea: true, TicketplusSerialNumber: '', TicketplusNextOnlySpecified: true, TicketplusNextUrl: '', TicketplusRefreshMin: 4, TicketplusRefreshMax: 8, TicketplusSoundVolume: 50 };
+const ticketplusDefaults = { TicketplusAutoSelect: false, TicketplusPrice: '', TicketplusPriceFallback: false, TicketplusPriceRandom: true, TicketplusTicketNumber: '2', TicketplusHideSoldOut: false, TicketplusIgnoreDisabledArea: true, TicketplusSerialNumber: '', TicketplusNextOnlySpecified: true, TicketplusNextUrl: '', TicketplusRefreshMin: 4, TicketplusRefreshMax: 8, TicketplusSoundVolume: 50 };
 let ticketplusSettings;
-let ticketplusScope = { key: '', ids: [] };
+let ticketplusScope = { key: '', exKey: '', ids: [], exclude: [] };
 let ticketplusRun = {};
 let ticketplusPath = location.pathname;
 let ticketplusNextRefresh = 0;
@@ -13,7 +13,7 @@ const ticketplusDisabledArea = /身障|身心障礙|輪椅/;
 // A trusted click on the ticket list means the user has taken over this page.
 // 更新票數 clears every count after its request returns, without reloading; remember the click.
 document.addEventListener('click', event => {
-  if (!event.isTrusted || event.target.closest?.('.tikitiki-ticket-scope')) return;
+  if (!event.isTrusted || event.target.closest?.('.tikitiki-ticket-scope, .tikitiki-ticket-exclude')) return;
   const button = event.target.closest?.('button')?.textContent || '';
   if (/更新票數/.test(button)) {
     ticketplusRun.refreshAt = Date.now();
@@ -69,6 +69,73 @@ function ticketplusScopeKey() {
   return 'TicketplusTicketScope:' + location.pathname.split('/')[2];
 }
 
+function ticketplusExcludeKey() {
+  return 'TicketplusExcludeTicketScope:' + location.pathname.split('/')[2];
+}
+
+// Excluded areas and tickets are never selected, whatever the other rules say.
+function ticketplusExcluded(item) {
+  const list = ticketplusScope.exclude;
+  if (!list?.length) return false;
+  const isPanel = item.matches?.('.v-expansion-panel');
+  const panel = isPanel ? item : item.closest?.('.seats-area > .v-expansion-panel');
+  return [isPanel ? ticketplusName(item) : ticketplusId(item), panel && ticketplusName(panel)]
+    .some(name => name && list.includes(name));
+}
+
+// Price-group headers ("6990 區") sit beside the areas, not around them, so excluding one would do nothing.
+// Only areas (a price or stock in the header) and ticket rows can be excluded.
+function ticketplusExcludable(item) {
+  if (!item.matches?.('.v-expansion-panel')) return true;
+  return /NT\.?\s*[\d,]+|剩餘/.test(item.querySelector('.v-expansion-panel-header')?.textContent || '');
+}
+
+// ⊘ buttons add an area or ticket to this event's exclusion list, like the ＋ buttons choose tickets.
+function ticketplusDecorateExclude(item) {
+  const isPanel = item.matches?.('.v-expansion-panel');
+  const name = isPanel ? ticketplusName(item) : ticketplusId(item);
+  const nameElement = ticketplusNameElement(item);
+  if (!name || !nameElement) return;
+  let toggle = nameElement.querySelector('.tikitiki-ticket-exclude');
+  if (!toggle) {
+    toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'tikitiki-ticket-exclude';
+    toggle.style.cssText = 'margin-left:8px;min-width:26px;min-height:26px;padding:0 5px;border:1px solid #888;border-radius:50%;font-size:16px;cursor:pointer;vertical-align:middle;pointer-events:auto;';
+    toggle.addEventListener('click', async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const key = ticketplusScope.exKey;
+      const selected = ticketplusScope.exclude;
+      const next = selected.includes(name) ? selected.filter(id => id !== name) : [...selected, name];
+      const eventName = document.title.split(' | ')[1]?.trim() || document.title;
+      toggle.disabled = true;
+      try {
+        await chrome.storage.local.set({ [key]: next,
+          [key.replace('TicketplusExcludeTicketScope:', 'TicketplusExcludeTicketInfo:') + ':' + name]: { eventName, ticketName: name, url: location.href } });
+      } catch (error) {
+        toggle.title = '排除清單儲存失敗，請重試';
+        console.error('TikiTiki: 無法儲存排除清單', error);
+      } finally {
+        toggle.disabled = false;
+      }
+    });
+    nameElement.appendChild(toggle);
+  }
+  const excluded = ticketplusScope.exclude.includes(name);
+  item.classList.toggle('tikitiki-excluded', excluded);
+  const caption = '⊘';
+  const title = excluded ? '已排除，不會自動選取；點擊取消' : '加入排除區域，不會自動選取';
+  if (toggle.title === title) return;
+  toggle.textContent = caption;
+  toggle.title = title;
+  toggle.setAttribute('aria-label', name + '：' + title);
+  toggle.setAttribute('aria-pressed', String(excluded));
+  toggle.style.background = excluded ? '#c0392b' : '#fff';
+  toggle.style.color = excluded ? '#fff' : '#666';
+  toggle.style.borderColor = excluded ? '#c0392b' : '#888';
+}
+
 // ＋ buttons let the user choose ticket types, like KKTIX. Tickets inside an area appear once it is opened.
 function ticketplusDecorate() {
   const ids = ticketplusScope.ids;
@@ -76,6 +143,9 @@ function ticketplusDecorate() {
     ...[...document.querySelectorAll('.rwd-margin > .row')].filter(row => !row.closest('.seats-area') && ticketplusPrices(row.textContent).length)];
   for (const item of [...document.querySelectorAll('.seats-area > .v-expansion-panel'), ...items]) {
     if (item) item.classList.toggle('tikitiki-hide-soldout', Boolean(ticketplusSettings?.TicketplusHideSoldOut && ticketplusSoldOut(item)));
+  }
+  for (const item of [...document.querySelectorAll('.seats-area > .v-expansion-panel'), ...items]) {
+    if (item && ticketplusExcludable(item)) ticketplusDecorateExclude(item);
   }
   for (const item of items) {
     if (!item) continue;
@@ -151,9 +221,11 @@ function updateTicketplus(now = Date.now()) {
   fillTicketplusSerialNumber();
   const key = ticketplusScopeKey();
   if (ticketplusScope.key !== key) {
-    ticketplusScope = { key, ids: [], loading: true };
-    chrome.storage.local.get({ [key]: [] }).then(items => {
-      if (ticketplusScope.key === key) ticketplusScope = { key, ids: Array.isArray(items[key]) ? items[key] : [] };
+    const exKey = ticketplusExcludeKey();
+    ticketplusScope = { key, exKey, ids: [], exclude: [], loading: true };
+    chrome.storage.local.get({ [key]: [], [exKey]: [] }).then(items => {
+      if (ticketplusScope.key === key) ticketplusScope = { key, exKey,
+        ids: Array.isArray(items[key]) ? items[key] : [], exclude: Array.isArray(items[exKey]) ? items[exKey] : [] };
     }).catch(error => console.error('TikiTiki: 無法讀取 ticketplus 票種範圍', error));
   }
   if (ticketplusScope.loading) return;
@@ -186,17 +258,28 @@ function updateTicketplus(now = Date.now()) {
   const rows = [...document.querySelectorAll('.count-button')].map(count => count.closest('.row')).filter(Boolean);
   let row;
   let byTicket;
+  // Several areas at one price: pick one at random, and keep it so later ticks do not hop around.
+  // Added tickets and page-order picks keep their order.
+  const choose = (list, key) => {
+    if (list.length < 2 || byTicket || unrestricted || !ticketplusSettings.TicketplusPriceRandom) return list[0];
+    run.picks ??= new Map();
+    const kept = run.picks.get(key);
+    if (list.includes(kept)) return kept;
+    const next = list[Math.floor(Math.random() * list.length)];
+    run.picks.set(key, next);
+    return next;
+  };
   for (const want of prefs) {
     byTicket = scoped && typeof want === 'string';
-    row = rows.find(row => !run.failed.has(row) && !run.failed.has(row.closest('.v-expansion-panel')) &&
-      matches(row.textContent, ticketplusId(row), want, byTicket));
+    row = choose(rows.filter(row => !run.failed.has(row) && !run.failed.has(row.closest('.v-expansion-panel')) && !ticketplusExcluded(row) &&
+      matches(row.textContent, ticketplusId(row), want, byTicket)), 'row:' + want);
     if (row) break;
     if (byTicket && run.failed.has(want)) continue;
-    const panel = panels.find(panel => {
+    const panel = choose(panels.filter(panel => {
       const header = panel.querySelector('.v-expansion-panel-header');
       // An added ticket inside an area first needs that area opened.
       const name = byTicket && want.startsWith(ticketplusName(panel) + ' / ') ? want : ticketplusName(panel);
-      if (!header || header.disabled || run.failed.has(panel) || !matches(header.textContent, name, want, byTicket)) return false;
+      if (!header || header.disabled || run.failed.has(panel) || ticketplusExcluded(panel) || !matches(header.textContent, name, want, byTicket)) return false;
       if (run.checkedPrices?.get(panel)?.has(want)) return false;
       const loaded = panel.classList.contains('v-expansion-panel--active') &&
         (panel.querySelector('.ticket-price') || rows.some(row => row.closest('.v-expansion-panel') === panel));
@@ -208,7 +291,7 @@ function updateTicketplus(now = Date.now()) {
         run.checkedPrices.get(panel).add(want);
       }
       return false;
-    });
+    }), 'panel:' + want);
     if (!panel) continue;
     // Opening an area resets the counts in the previously opened one.
     if (run.opened !== panel) {
@@ -262,12 +345,12 @@ function ticketplusHasStock() {
   const wanted = text => !prices.length || ticketplusPrices(text).some(price => prices.includes(price));
   return [...document.querySelectorAll('.seats-area > .v-expansion-panel')].some(panel => {
     const header = panel.querySelector('.v-expansion-panel-header');
-    return header && !header.disabled && wanted(header.textContent) && !ticketplusIgnoresArea(header.textContent, ticketplusName(panel)) &&
+    return header && !header.disabled && !ticketplusExcluded(panel) && wanted(header.textContent) && !ticketplusIgnoresArea(header.textContent, ticketplusName(panel)) &&
       !ticketplusSoldOut(panel) && /熱賣中|剩餘\s*[1-9]\d*/.test(header.textContent);
   }) || [...document.querySelectorAll('.count-button')].some(count => {
     const row = count.closest('.row');
     const controls = row && ticketplusCount(row);
-    return controls && wanted(row.textContent) && !ticketplusIgnoresArea(row.textContent, ticketplusId(row)) &&
+    return controls && !ticketplusExcluded(row) && wanted(row.textContent) && !ticketplusIgnoresArea(row.textContent, ticketplusId(row)) &&
       !ticketplusSoldOut(row) && !controls.plus.disabled;
   });
 }
@@ -386,6 +469,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !ticketplusSettings) return;
   // A changed list only reorders the remaining choices; keep any finished selection.
   if (changes[ticketplusScope.key]) ticketplusScope.ids = changes[ticketplusScope.key].newValue ?? [];
+  if (changes[ticketplusScope.exKey]) ticketplusScope.exclude = changes[ticketplusScope.exKey].newValue ?? [];
   let changed = false;
   for (const key of Object.keys(ticketplusDefaults)) {
     if (!changes[key]) continue;

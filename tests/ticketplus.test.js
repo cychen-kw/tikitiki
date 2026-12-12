@@ -5,12 +5,13 @@ const source = fs.readFileSync(require('node:path').join(__dirname, '../js/ticke
 
 // Name column: own text plus room for the ＋ button.
 function nameCell(name) {
-  return { childNodes: [{ nodeType: 3, textContent: ' ' + name + ' ' }], toggle: null,
-    querySelector() { return this.toggle; }, appendChild(button) { this.toggle = button; } };
+  return { childNodes: [{ nodeType: 3, textContent: ' ' + name + ' ' }], toggle: null, exclude: null,
+    querySelector(sel) { return sel.includes('exclude') ? this.exclude : this.toggle; },
+    appendChild(button) { if (button.className === 'tikitiki-ticket-exclude') this.exclude = button; else this.toggle = button; } };
 }
 
 function visibility() {
-  return { hidden: false, toggle(name, value) { this.hidden = value; } };
+  return { hidden: false, excluded: false, toggle(name, value) { if (name === 'tikitiki-excluded') this.excluded = value; else this.hidden = value; } };
 }
 
 // One area panel: header + content rows with − / count / +, like the site's Vuetify accordion.
@@ -60,11 +61,12 @@ function ticketRow(type, price, max = 4) {
 }
 
 const flush = () => new Promise(resolve => setTimeout(resolve));
+let pageRandom = 0;
 async function page(settings, list, serialInputs = [], focusedInput = null, AudioContext) {
   panels = list;
   let tick, change, click, inputHandler, pointerdown;
   const stored = { ...settings };
-  let random = 0;
+  let random = pageRandom;
   const math = Object.create(Math);
   math.random = () => random;
   const countdown = { textContent: '' };
@@ -99,6 +101,7 @@ async function page(settings, list, serialInputs = [], focusedInput = null, Audi
   const press = async toggle => { await toggle.onclick({ preventDefault() {}, stopPropagation() {} }); };
   return { run, change, click, stored, press, countdown, nextStatus, refreshButton, nextButton, dialogs, unlockAudio: () => pointerdown(), input: event => inputHandler(event),
     refresh(now, value = 0) { random = value; context.ticketplusRefresh(now); },
+    hasStock: () => context.ticketplusHasStock(),
     resetRefresh() { vm.runInContext("ticketplusNextRefresh = 0", context); } };
 }
 
@@ -168,7 +171,7 @@ async function page(settings, list, serialInputs = [], focusedInput = null, Audi
   list = [area('A1', 4880)];
   p = await page({ TicketplusAutoSelect: true, TicketplusPrice: '4880', TicketplusTicketNumber: '4' }, list);
   p.run(2);
-  p.click({ isTrusted: true, target: { closest: sel => sel === '.tikitiki-ticket-scope' ? null : {} } });
+  p.click({ isTrusted: true, target: { closest: sel => sel.includes('.tikitiki-ticket-scope') ? null : {} } });
   p.run();
   assert.ok(list[0].count()[0] < 4, 'stop after a manual click');
   list = [area('A1', 4880)];
@@ -516,5 +519,59 @@ async function page(settings, list, serialInputs = [], focusedInput = null, Audi
   p.change({ TicketplusRefreshMin: { newValue: 2 } }, 'local');
   p.refresh(30000);
   assert.equal(p.countdown.textContent, '自動更新已暫停', 'range changes preserve manual takeover');
+  // Excluded areas are skipped even when no other rule restricts the choice, and ⊘ edits the list.
+  list = [area('A1', 4880), area('A2', 4880)];
+  p = await page({ TicketplusAutoSelect: true, TicketplusTicketNumber: '2', 'TicketplusExcludeTicketScope:abc': ['A1'] }, list);
+  p.run(20);
+  assert.equal(list[0].count()[0], 0, 'excluded area is never selected');
+  assert.equal(list[1].count()[0], 2, 'the next area is selected instead');
+  assert.equal(list[0].nameCell.exclude.title, '已排除，不會自動選取；點擊取消');
+  assert.equal(list[0].classList.excluded, true, 'excluded area is dimmed');
+  await p.press(list[1].nameCell.exclude);
+  assert.equal(JSON.stringify(p.stored['TicketplusExcludeTicketScope:abc']), '["A1","A2"]');
+  assert.ok(p.stored['TicketplusExcludeTicketInfo:abc:A2'].url);
+  await p.press(list[0].nameCell.exclude);
+  assert.equal(JSON.stringify(p.stored['TicketplusExcludeTicketScope:abc']), '["A2"]', 'pressing again removes it');
+
+  // An excluded area wins over a ticket added to the list.
+  list = [area('A1', 4880, '熱賣中', 4, [['全票', 4880]]), area('A2', 4880, '熱賣中', 4, [['全票', 4880]])];
+  p = await page({ TicketplusAutoSelect: true, TicketplusTicketNumber: '2',
+    'TicketplusTicketScope:abc': ['A1 / 全票', 'A2 / 全票'], 'TicketplusExcludeTicketScope:abc': ['A1'] }, list);
+  p.run(30);
+  assert.equal(list[0].count()[0], 0, 'exclusion beats the ticket list');
+  // Excluded stock stays quiet; stock elsewhere still counts.
+  list = [area('A1', 4880), area('A2', 4880, '售完')];
+  p = await page({ 'TicketplusExcludeTicketScope:abc': ['A1'] }, list);
+  assert.equal(p.hasStock(), false, 'only excluded areas have stock');
+  list = [area('A1', 4880), area('A2', 4880)];
+  p = await page({ 'TicketplusExcludeTicketScope:abc': ['A1'] }, list);
+  assert.equal(p.hasStock(), true, 'a non-excluded area with stock still counts');
+
+  // A price-group header has no price or stock of its own: no ⊘ there.
+  const group = area('6990 區', 5480);
+  group.querySelector('.v-expansion-panel-header').textContent = '6990 區';
+  list = [group, area('A1', 5480)];
+  p = await page({}, list);
+  assert.equal(list[0].nameCell.exclude, null, 'no ⊘ on a price-group header');
+  assert.ok(list[1].nameCell.exclude, '⊘ on an area');
+  // Several areas at one price: random pick (kept across ticks), or the top one when switched off.
+  const same = () => [area('A1', 4880), area('A2', 4880), area('A3', 4880)];
+  const priced = extra => ({ TicketplusAutoSelect: true, TicketplusPrice: '4880', TicketplusTicketNumber: '2', ...extra });
+  pageRandom = 0.99;
+  list = same();
+  p = await page(priced({}), list);
+  p.run(30);
+  assert.equal(JSON.stringify(list.map(a => a.count()[0])), '[0,0,2]', 'random pick lands on the last area');
+  list = same();
+  p = await page(priced({ TicketplusPriceRandom: false }), list);
+  p.run(30);
+  assert.equal(JSON.stringify(list.map(a => a.count()[0])), '[2,0,0]', 'switched off: top area');
+  // The picked area cannot reach the target: choose again among the rest.
+  list = [area('A1', 4880), area('A2', 4880), area('A3', 4880, '熱賣中', 1)];
+  p = await page(priced({}), list);
+  p.run(60);
+  assert.equal(JSON.stringify(list.map(a => a.count()[0])), '[0,2,0]', 'a failed pick is replaced by another');
+  pageRandom = 0;
+
   console.log('ticketplus selection checks passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });

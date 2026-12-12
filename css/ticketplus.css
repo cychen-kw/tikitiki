@@ -1,3 +1,7 @@
 .tikitiki-hide-soldout {
   display: none !important;
 }
+
+.tikitiki-excluded {
+  opacity: .45;
+}

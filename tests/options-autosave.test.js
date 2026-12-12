@@ -22,6 +22,7 @@ const tabs = ['tixcraft', 'kktix', 'ibon'].map(tab => ({
 }));
 const panels = ['tixcraft', 'kktix', 'ibon'].map(tab => ({ id: 'tab-' + tab }));
 let lastTab = 'kktix';
+const stored = {};
 const context = vm.createContext({
   console, setTimeout: () => 0, clearTimeout() {},
   location: { hash: '' },
@@ -30,7 +31,7 @@ const context = vm.createContext({
     querySelectorAll: selector => selector === '.tab-btn' ? tabs : selector === 'main.sections' ? panels : [],
     addEventListener(type, fn) { handlers[type] = fn; } },
   chrome: { runtime: { getManifest: () => ({ version: 'test' }) }, storage: {
-    local: { async get(defaults) { return { ...defaults, OptionsLastTab: lastTab }; }, async set(value) { writes.push(value); if (value.OptionsLastTab) lastTab = value.OptionsLastTab; } },
+    local: { async get(defaults) { return defaults === null ? { ...stored } : { ...defaults, OptionsLastTab: lastTab }; }, async set(value) { writes.push(value); if (value.OptionsLastTab) lastTab = value.OptionsLastTab; } },
     onChanged: { addListener(fn) { changed = fn; } }
   } }
 });
@@ -178,5 +179,14 @@ vm.runInContext(fs.readFileSync(require('node:path').join(__dirname, '../options
   context.playTikitikiDing = (audio, level) => { previewLevel = level; };
   await element('TicketplusSoundPreview').click();
   assert.equal(previewLevel, 0, 'preview uses the slider volume');
+  // Undo wording follows the list that was edited.
+  stored['TicketplusExcludeTicketScope:abc'] = ['A1', 'A2'];
+  await context.deleteTicketScope('TicketplusExclude');
+  assert.equal(element('undoText').textContent, '已清空所有活動的排除');
+  await context.deleteTicketScope('TicketplusExclude', 'TicketplusExcludeTicketScope:abc', 'A1');
+  assert.equal(element('undoText').textContent, '已取消排除');
+  stored['TicketplusTicketScope:abc'] = ['A1'];
+  await context.deleteTicketScope('Ticketplus');
+  assert.equal(element('undoText').textContent, '已清空所有活動的票種');
   console.log('Options autosave checks passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });

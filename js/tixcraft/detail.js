@@ -20,18 +20,5 @@ if (loginText.includes("會員登入") || loginText.includes("Sign In")) {
 
 // find link
 document.querySelectorAll(".activityContent ul.list-inline a").forEach(a => {
-  if (a.getAttribute("href")?.match(/activity\/game\//)) {
-    chrome.storage.local.get({
-      ProgramOnly: false
-    }, items => {
-      if (items.ProgramOnly) {
-        let link = a.getAttribute("href");
-        if (link) {
-          window.location.href = link;
-        }
-      }
-    });
-
-    a.click();
-  }
+  if (a.getAttribute("href")?.match(/activity\/game\//)) a.click();
 });

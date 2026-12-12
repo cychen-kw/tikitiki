@@ -675,3 +675,4 @@ output { font-variant-numeric: tabular-nums; color: var(--text-muted); font-weig
 .rule-tag { font-size: 12px; color: var(--text-muted); }
 .rule-step .row:has(> .toggle-switch) { margin-top: 12px; }
 .rule-step .hint + .tag-input-row { margin-top: 10px; }
+.rule-exclude { margin-top: 4px; padding-top: 18px; border-top: 1px solid var(--line); }

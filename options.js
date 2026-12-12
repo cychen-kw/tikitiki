@@ -1,12 +1,12 @@
 const optionDefaults = {
     IndieVoxAutoClickArea: false, IndieVoxAutoClickAreaName: '', IndieVoxHideDisabledArea: true, IndieVoxTicketNumber: 0,
-    ProgramOnly: false, TicketNumber: 0, HideBadArea: false, HideDisabledArea: false,
+    TicketNumber: 0, HideBadArea: false, HideDisabledArea: false,
     HideSoldOutArea: true, HiddenAreaName: "", AreaName: "", AreaKeywordPriceMatch: true, AutoClickArea: false,
     AutoClickAreaName: "", AutoClickTieBreak: "keyword", AutoClickAllowInsufficient: false,
     VerifyCode: "", TixcraftOcr: true, KktixAutoSelect: false, KktixTicketNumber: "2", KktixQualificationCode: "",
     KktixTieBreak: "top", KktixAllowInsufficient: false, KktixHideDisabledArea: false,
     IbonAutoSelect: false, IbonAreaName: '', IbonTicketNumber: '2', IbonAllowSeparated: false,
-    TicketplusAutoSelect: false, TicketplusPrice: '', TicketplusPriceFallback: false, TicketplusTicketNumber: '2', TicketplusHideSoldOut: false, TicketplusIgnoreDisabledArea: true, TicketplusSerialNumber: '', TicketplusNextOnlySpecified: true, TicketplusNextUrl: '', TicketplusRefreshMin: 4, TicketplusRefreshMax: 8, TicketplusSoundVolume: 50
+    TicketplusAutoSelect: false, TicketplusPrice: '', TicketplusPriceFallback: false, TicketplusPriceRandom: true, TicketplusTicketNumber: '2', TicketplusHideSoldOut: false, TicketplusIgnoreDisabledArea: true, TicketplusSerialNumber: '', TicketplusNextOnlySpecified: true, TicketplusNextUrl: '', TicketplusRefreshMin: 4, TicketplusRefreshMax: 8, TicketplusSoundVolume: 50
 };
 let optionsReady = false;
 let statusTimer;
@@ -35,6 +35,8 @@ function refreshStatus() {
             const list = document.getElementById('TicketplusScopeList');
             const tickets = [...(list?.children || [])].filter(row => row.className !== 'scope-group').length;
             parts.push(`票種 ${tickets}`);
+            const excluded = document.getElementById('TicketplusExcludeScopeList')?.querySelectorAll?.('tr:not(.scope-group)').length || 0;
+            if (excluded) parts.push(`排除 ${excluded}`);
             if (document.getElementById('TicketplusPriceFallback')?.checked) parts.push('票價備援 開');
         }
         const picked = document.querySelector(`input[name="${rule.number}"]:checked`);
@@ -116,8 +118,10 @@ async function restore_options() {
 }
 
 // KKTIX and ticketplus share the added-ticket list; ticketplus saves its order page URL with each ticket.
-const scopePlatforms = ['Kktix', 'Ticketplus'];
+const scopePlatforms = ['Kktix', 'Ticketplus', 'TicketplusExclude'];
 async function renderTicketScope(platform) {
+    // The exclusion list has no order: no number column, no drag handle.
+    const ordered = !platform.endsWith('Exclude');
     const status = document.getElementById(platform + 'ScopeStatus');
     try {
         const items = await chrome.storage.local.get(null);
@@ -136,10 +140,10 @@ async function renderTicketScope(platform) {
             const group = document.createElement('tr');
             group.className = 'scope-group';
             const heading = document.createElement('th');
-            heading.colSpan = 3;
+            heading.colSpan = ordered ? 3 : 2;
             heading.setAttribute('scope', 'rowgroup');
             const title = document.createElement('a');
-            title.textContent = `${eventName}（${tickets.length} 個票種）`;
+            title.textContent = `${eventName}（${tickets.length} ${ordered ? '個票種' : '項'}）`;
             title.href = platform === 'Kktix' ? 'https://kktix.com/events/' + encodeURIComponent(eventId) + '/registrations/new' :
                 infos.map(info => info?.url).find(url => /^https:\/\/ticketplus\.com\.tw\//.test(url || '')) || 'https://ticketplus.com.tw/';
             title.target = '_blank';
@@ -216,12 +220,13 @@ async function renderTicketScope(platform) {
                 remove.addEventListener('click', () => deleteTicketScope(platform, key, id));
                 cell.appendChild(remove);
                 row.appendChild(cell);
+                if (!ordered) row.firstElementChild.remove();
                 body.appendChild(row);
                 count++;
             }
         }
         document.getElementById(platform + 'ScopeClear').disabled = count === 0;
-        status.textContent = count ? `已加入 ${count} 個票種` : '尚未加入任何票種';
+        status.textContent = ordered ? (count ? `已加入 ${count} 個票種` : '尚未加入任何票種') : (count ? `已排除 ${count} 項` : '尚未排除任何區域');
         restoreHandle?.focus();
         refreshStatus();
     } catch (error) {
@@ -262,7 +267,11 @@ async function deleteTicketScope(platform, key, id) {
             }
         }
         await chrome.storage.local.set(updates);
-        if (Object.keys(snapshot).length) offerUndo(key ? (id !== undefined ? '已移除票種' : '已清空此活動的票種') : '已清空所有活動的票種', snapshot);
+        if (Object.keys(snapshot).length) {
+            const excluding = platform.endsWith('Exclude');
+            offerUndo(key ? (id !== undefined ? (excluding ? '已取消排除' : '已移除票種') : `已清空此活動的${excluding ? '排除' : '票種'}`) :
+                `已清空所有活動的${excluding ? '排除' : '票種'}`, snapshot);
+        }
     } catch (error) {
         document.getElementById(platform + 'ScopeStatus').textContent = '移除失敗，請重試。';
         console.error(error);
